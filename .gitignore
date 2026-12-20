@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+.preview-profile/
+preview.png
+.demo-check.cjs
+dist-ssr/

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f8fb" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>EVOLVE | Route Optimization</title>
+  <link rel="stylesheet" href="navigation.css" />
+  <link rel="stylesheet" href="lifecycle.css" />
+  <link rel="stylesheet" href="route.css" />
+</head>
+<body>
+  <div data-ev-navigation data-page="routes"></div>
+  <nav class="stage-nav" aria-label="Fleet lifecycle">
+    <div class="life-tabs stage-inner" role="tablist" aria-label="Fleet lifecycle stages">
+      <button type="button" role="tab" data-stage="input">Input data</button>
+      <button type="button" role="tab" data-stage="routes" aria-selected="true">Plan routes</button>
+      <button type="button" role="tab" data-stage="constraints">Review constraints</button>
+      <button type="button" role="tab" data-stage="charging">Schedule charging</button>
+      <button type="button" role="tab" data-stage="approval">Approve plans</button>
+      <button type="button" role="tab" data-stage="insights">Performance insights</button>
+    </div>
+  </nav>
+  <main class="route-page">
+    <section id="routes-stage" role="tabpanel" aria-label="Plan routes">
+      <div class="route-heading">
+        <div><h1>Route Optimization</h1><p>Plan the most efficient and sustainable routes for your EV fleet.</p></div>
+        <div class="eco-badge"><span aria-hidden="true">❧</span><strong>Designed for<br />lower energy use</strong></div>
+      </div>
+      <div class="route-map" aria-label="Illustrative map of three vehicle routes">
+        <svg id="route-map-svg" viewBox="0 0 1200 300" role="img" aria-label="Three sample routes from a central depot"></svg>
+        <div class="map-legend"><span><i class="a"></i>Vehicle A</span><span><i class="b"></i>Vehicle B</span><span><i class="c"></i>Vehicle C</span></div>
+        <div class="map-controls"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button><button type="button" id="recenter" aria-label="Recenter map">◎</button></div>
+        <div class="map-status"><span aria-hidden="true">✓</span> Sample routes selected</div>
+      </div>
+      <div class="life-tabs detail-tabs" role="tablist" aria-label="Route features">
+        <button type="button" role="tab" data-tab="details" aria-selected="true">Route details</button>
+        <button type="button" role="tab" data-tab="efficiency">Route efficiency</button>
+        <button type="button" role="tab" data-tab="settings">Optimization settings</button>
+        <button type="button" role="tab" data-tab="kpi">KPI summary</button>
+      </div>
+      <section class="detail-panel" id="detail-panel" role="tabpanel" aria-label="Route Details"></section>
+    </section>
+    <section id="stage-panel" class="stage-panel" role="tabpanel" hidden></section>
+  </main>
+  <script src="navigation.js"></script>
+  <script src="route-map.js"></script>
+  <script src="lifecycle-data.js"></script>
+  <script src="route.js"></script>
+</body>
+</html>

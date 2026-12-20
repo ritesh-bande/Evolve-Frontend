@@ -1,0 +1,122 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080d1b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Sign in | EVOLVE</title>
+  <style>
+    :root { font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #f6f8ff; background: #080d1b; font-synthesis: none; --blue:#2867ff; --purple:#8838ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 76% 24%,rgba(58,139,255,.2),transparent 38%),linear-gradient(135deg,#070b15,#09152a 60%,#0b1531); }
+    .topbar { height: 112px; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(24px, 11.4vw, 218px); background: rgba(8,13,27,.42); backdrop-filter: blur(14px); }
+    .wordmark { color: #fff; font-size: 39px; font-weight: 900; letter-spacing: -2.8px; line-height: 1; text-decoration: none; }
+    .top-link { color: #f5f6ff; font-size: 16px; font-weight: 700; text-decoration: none; }
+    .top-link:hover, .forgot:hover { text-decoration: underline; }
+    main { position: relative; flex: 1; display: flex; justify-content: center; padding: 56px 24px 88px; overflow: hidden; }
+    main::before { content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(123,159,210,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(123,159,210,.045) 1px,transparent 1px),radial-gradient(ellipse at 70% 8%,rgba(114,116,255,.18),transparent 38%); background-size:54px 54px,54px 54px,auto; }
+    .panel { position: relative; z-index: 1; width: min(100%, 534px); padding: 34px; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: rgba(19,29,49,.7); backdrop-filter: blur(18px); box-shadow: 0 22px 65px rgba(0,0,0,.26); }
+    .eyebrow { margin: 0 0 12px; color: #aa9aff; font-size: 13px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    h1 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 40px); line-height: 1.2; letter-spacing: -1.2px; }
+    .intro { margin: 0 0 30px; color: #bdc8dc; font-size: 17px; line-height: 1.55; }
+    form { display: grid; gap: 14px; }
+    .field { width: 100%; height: 60px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 0 18px; color: #f5f7ff; background: rgba(5,12,26,.56); font: inherit; font-size: 17px; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .field::placeholder { color: #a8b3c8; opacity: 1; }
+    .field:focus { border-color: #927eff; box-shadow: 0 0 0 2px rgba(146,126,255,.2); }
+    .password-wrap { position: relative; }
+    .password-wrap .field { padding-right: 76px; }
+    .show-password { position: absolute; top: 0; right: 10px; height: 60px; padding: 0 8px; border: 0; color: #c6baff; background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .show-password:hover { text-decoration: underline; }
+    .submit { height: 64px; margin-top: 8px; border: 0; border-radius: 5px; color: white; background: linear-gradient(110deg,#1769ff,#8838ff); font: inherit; font-size: 21px; font-weight: 700; cursor: pointer; transition: background .15s, transform .15s; }
+    .submit:hover { background: linear-gradient(110deg,#347bff,#9a58ff); }
+    .submit:active { transform: translateY(1px); }
+    .form-options { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #bdc7d8; font-size: 14px; }
+    .remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .remember input { width: 16px; height: 16px; accent-color: #8868ff; }
+    .forgot { color: #b2a3ff; text-decoration: none; }
+    .message { min-height: 20px; margin: 2px 0 0; color: #b00020; font-size: 14px; }
+    .signup { margin: 22px 0 0; color: #aeb9ce; font-size: 16px; }
+    .signup a { color: #fff; font-weight: 700; text-decoration: none; }
+    .signup a:hover { text-decoration: underline; }
+    footer { min-height: 154px; padding: 32px clamp(24px, 11.4vw, 218px) 28px; background: #070c18; color: #aeb8ca; border-top: 1px solid rgba(255,255,255,.1); }
+    .support { margin: 0 0 25px; font-size: 15px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px 70px; }
+    .footer-links a { color: #aeb8ca; font-size: 13px; text-decoration: none; }
+    .footer-links a:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .topbar { height: 78px; padding: 0 22px; }
+      .wordmark { font-size: 32px; }
+      .panel { padding: 27px 22px; }
+      main { padding: 48px 24px 64px; }
+      footer { padding: 28px 24px; }
+      .footer-links { gap: 16px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="#" aria-label="EVOLVE home">EVOLVE</a>
+    <a class="top-link" href="#signin" aria-current="page">Sign In</a>
+  </header>
+  <main id="signin">
+    <section class="panel" aria-labelledby="title">
+      <p class="eyebrow">Fleet planning, made clearer</p>
+      <h1 id="title">Sign in to EVOLVE</h1>
+      <p class="intro">Plan energy-aware fleet operations and keep your team moving.</p>
+      <form id="login-form">
+        <label class="sr-only" for="email" style="position:absolute;left:-10000px">Email address</label>
+        <input class="field" id="email" name="email" type="email" autocomplete="username" placeholder="Email address" required />
+        <div class="password-wrap">
+          <label class="sr-only" for="password" style="position:absolute;left:-10000px">Password</label>
+          <input class="field" id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required minlength="8" />
+          <button class="show-password" type="button" id="toggle-password" aria-pressed="false">Show</button>
+        </div>
+        <div class="form-options">
+          <label class="remember"><input type="checkbox" name="remember" /> Remember me</label>
+          <a class="forgot" href="#help">Forgot password?</a>
+        </div>
+        <button class="submit" type="submit">Sign In</button>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="signup">New to EVOLVE? <a href="#signup">Create an account</a></p>
+    </section>
+  </main>
+  <footer id="help">
+    <p class="support">Questions? Contact your EVOLVE administrator.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="#help">Help Centre</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#terms">Terms of Use</a>
+      <a href="#about">About EVOLVE</a>
+    </nav>
+  </footer>
+  <script>
+    const password = document.querySelector('#password');
+    const toggle = document.querySelector('#toggle-password');
+    const form = document.querySelector('#login-form');
+    const message = document.querySelector('#message');
+    toggle.addEventListener('click', () => {
+      const visible = password.type === 'password';
+      password.type = visible ? 'text' : 'password';
+      toggle.textContent = visible ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-pressed', String(visible));
+      password.focus();
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      window.location.href = 'dashboard.html';
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+

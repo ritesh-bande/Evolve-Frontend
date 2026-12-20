@@ -1,0 +1,28 @@
+:root { font-family:Inter,"Helvetica Neue",Arial,sans-serif; color:#f4f7ff; background:#080e1b; color-scheme:dark; }
+body { background:radial-gradient(ellipse at 80% 0%,#172a4b 0%,transparent 45%),#080e1b; }
+.app { display:block; min-height:0; }
+.main-area { width:100%; }
+.page { width:min(1520px,100%); padding:42px 24px 70px; }
+h1,.settings h2,.card-title,.metric-value,.gauge-value { color:#f4f7ff; }
+h1 { font-size:clamp(30px,3vw,46px); letter-spacing:-.055em; }
+.subheading,.setting,.metric-label,.benefits,.demo-note { color:#aebbd0; }
+.metric,.map-card,.settings,.table-card,.efficiency { border-color:rgba(174,197,237,.18); background:#131e31; box-shadow:0 8px 28px #0002; }
+.metric { min-height:92px; }
+.metric-icon,.metric:nth-child(2) .metric-icon,.metric:nth-child(3) .metric-icon,.metric:nth-child(4) .metric-icon { color:#c0b5ff; background:#28254e; }
+.metric-change { color:#a99aff; }
+.optimization-badge { color:#c8bcff; background:#231f46; border-color:#493b82; }
+.settings { padding:20px; }
+.setting select { color:#e7edfa; background:#1a2840; border-color:#35445c; }
+.run-button { background:linear-gradient(105deg,#1762ff,#833aff); box-shadow:0 5px 18px #594bff40; transition:transform .2s,box-shadow .2s; }
+.run-button:hover { background:linear-gradient(105deg,#286eff,#934aff); transform:translateY(-2px); }
+.run-message { color:#bdb0ff; }
+th { color:#b6c4d9; background:#1d2a40; }
+td { color:#c6d1e3; border-color:#29354b; }
+.vehicle { color:#e5edfc; }
+.status-pill { color:#c5baff; background:#302954; }
+.gauge { background:conic-gradient(#8261ff 0 338deg,#2b3450 338deg 360deg); }
+.gauge::before { background:#131e31; }
+.check { background:#7757ef; }
+.map-card { min-height:360px; background:#f3f3e9; }
+.map-key,.map-controls,.depot-label,.map-status { color-scheme:light; }
+@media(max-width:850px) { .page { padding:30px 16px 50px; } }
