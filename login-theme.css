@@ -1,0 +1,51 @@
+body {
+  background:
+    radial-gradient(ellipse at 78% 15%, rgba(72, 112, 255, .22), transparent 42%),
+    radial-gradient(ellipse at 18% 80%, rgba(117, 65, 255, .15), transparent 38%),
+    linear-gradient(135deg, #080d19, #101c35 62%, #10152b);
+}
+.topbar { height: 88px; padding: 0 clamp(24px, 7vw, 120px); background: rgba(10, 17, 33, .5); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; font-size: 29px; letter-spacing: -.07em; }
+.login-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #2867ff, #8838ff); color: white; font-size: 25px;
+  box-shadow: 0 5px 20px rgba(85, 77, 255, .35);
+}
+.top-link { font-size: 14px; color: #dce4ff; border: 1px solid #ffffff24; border-radius: 9px; padding: 11px 15px; }
+main { align-items: center; padding: 48px 24px 68px; }
+main::before {
+  background-size: 52px 52px, 52px 52px, auto;
+  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 90%);
+}
+main::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("assets/world-countries.svg") right -22% center / min(65vw, 950px) auto no-repeat;
+  opacity: .13;
+}
+.panel {
+  z-index: 1; width: min(100%, 480px); padding: clamp(26px, 4vw, 42px);
+  border-radius: 20px; border-color: rgba(184, 197, 255, .19);
+  background: rgba(20, 30, 52, .89); box-shadow: 0 25px 70px #03071470;
+  animation: login-in .45s ease both;
+}
+.eyebrow { display: flex; align-items: center; gap: 8px; color: #b9aaff; font-size: 11px; letter-spacing: .13em; }
+.login-dot { width: 8px; height: 8px; border-radius: 50%; background: #8c70ff; box-shadow: 0 0 12px #8c70ff; }
+h1 { font-size: clamp(30px, 4vw, 39px); letter-spacing: -.055em; }
+.intro { color: #bbc7dd; font-size: 15px; margin-bottom: 27px; }
+.field { height: 54px; border-radius: 10px; font-size: 15px; }
+.show-password { height: 54px; }
+.submit { height: 54px; border-radius: 10px; font-size: 16px; margin-top: 4px; box-shadow: 0 6px 20px #5948ed40; }
+.message { color: #c6bdff; line-height: 1.45; }
+.message:empty { display: none; }
+.signup { margin: 22px 0 0; font-size: 14px; }
+.signup a { color: #c3b6ff; }
+footer { min-height: 110px; padding: 26px clamp(24px, 7vw, 120px); }
+@keyframes login-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+@media (max-width: 600px) {
+  .topbar { height: 72px; padding: 0 18px; }
+  .wordmark { font-size: 24px; gap: 7px; }
+  .login-mark { width: 34px; height: 34px; font-size: 20px; }
+  .top-link { padding: 9px; font-size: 12px; }
+  main { padding: 32px 16px; }
+}

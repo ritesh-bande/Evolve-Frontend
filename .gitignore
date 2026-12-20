@@ -7,3 +7,6 @@ node_modules/
 preview.png
 .demo-check.cjs
 dist-ssr/
+__pycache__/
+*.pyc
+backend/*.sqlite3

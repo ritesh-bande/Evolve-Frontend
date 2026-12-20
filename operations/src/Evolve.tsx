@@ -5,14 +5,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { Link, NavLink, Navigate, Route as RouterRoute, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route as RouterRoute, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { demoApi } from './demo-api'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || (location.protocol === 'http:' || location.protocol === 'https:' ? '/api/v1' : undefined)
 
 
 
 type FleetSummary = {
+  planning_date?: string
   vehicles: number
   active_vehicles: number
   deliveries: number
@@ -311,6 +312,8 @@ type Stop = {
   arrival: string
   departure: string
   service_minutes: number
+  soc_before_pct: number
+  soc_after_pct: number
   delivery_id?: string | null
   charging_session_id?: string | null
 }
@@ -325,6 +328,7 @@ type Route = {
   final_soc_pct: number
   minimum_soc_pct: number
   reserve_soc_pct: number
+  geometry?: Point[]
   stops: Stop[]
   legs: Array<{ origin: Point; destination: Point }>
 }
@@ -641,7 +645,7 @@ function RouteMap({ routes, stations = [], vehicles = [], chargingSessions = [] 
       </div>
       <svg className="map-overlay" width={dimensions.width} height={dimensions.height} viewBox={`0 0 ${dimensions.width} ${dimensions.height}`} aria-label="Vehicle routes and stops">
         {!selectedFleet && routes.map((route, routeIndex) => <g key={route.route_id} opacity={0.48}>
-          {route.legs.map((leg, index) => {
+          {route.geometry?.length ? <polyline points={route.geometry.map(p => { const s = screenPoint(p); return `${s.longitude},${s.latitude}` }).join(' ')} fill="none" stroke={ROUTE_COLORS[routeIndex % ROUTE_COLORS.length]} strokeWidth={2} strokeLinejoin="round" /> : route.legs.map((leg, index) => {
             const start = screenPoint(leg.origin), end = screenPoint(leg.destination)
             return <line key={index} x1={start.longitude} y1={start.latitude} x2={end.longitude} y2={end.latitude} stroke={ROUTE_COLORS[routeIndex % ROUTE_COLORS.length]} strokeWidth={2} strokeLinecap="round" />
           })}
@@ -672,7 +676,7 @@ function RouteMap({ routes, stations = [], vehicles = [], chargingSessions = [] 
         {visibleRoutes.map((route, routeIndex) => {
           const color = ROUTE_COLORS[Math.max(0, routes.indexOf(route)) % ROUTE_COLORS.length]
           return <g key={route.fleet_code}>
-            {route.legs.map((leg, index) => {
+            {route.geometry?.length ? <polyline points={route.geometry.map(p => { const s = screenPoint(p); return `${s.longitude},${s.latitude}` }).join(' ')} fill="none" stroke={color} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" /> : route.legs.map((leg, index) => {
               const start = screenPoint(leg.origin)
               const end = screenPoint(leg.destination)
               return <line key={`${route.fleet_code}-leg-${index}`} x1={start.longitude} y1={start.latitude} x2={end.longitude} y2={end.latitude} stroke={color} strokeWidth={3} strokeOpacity={0.92} strokeLinecap="round" />
@@ -729,6 +733,14 @@ const pageTitles: Record<string, string> = {
 
 function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
+  const [planningDate, setPlanningDate] = useState('2026-01-15')
+  useEffect(() => {
+    let active = true
+    void api<FleetSummary>('/fleet/summary').then(data => {
+      if (active && data.planning_date) setPlanningDate(data.planning_date)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   return <div className="app-shell">
     <aside className="sidebar">
       <Link className="brand-lockup" to="/" aria-label="EVOLVE operations overview">
@@ -746,7 +758,7 @@ function AppShell({ children }: { children: ReactNode }) {
     <div className="main-column">
       <header className="topbar">
         <div className="breadcrumb"><span>EVOLVE</span><span aria-hidden="true">/</span><strong>{pageTitles[location.pathname] ?? 'Operations'}</strong></div>
-        <div className="topbar-meta"><span className="environment-badge"><i /> {apiBaseUrl ? 'API mode' : 'Demo environment'}</span><span className="today-label">Planning date · 15 Jan 2026</span></div>
+        <div className="topbar-meta"><span className="environment-badge"><i /> {apiBaseUrl ? 'API mode' : 'Browser demo'}</span><span className="today-label">Planning date · {planningDate}</span></div>
       </header>
       <main className="content">{children}</main>
     </div>
@@ -937,52 +949,89 @@ function DeliveriesPage() {
 function latestPlanLoader() { return latestRun() }
 function RoutesPage() {
   const loader = useCallback(async () => {
-    const [run, vehicles, stations] = await Promise.all([
-      latestRun(), api<MapVehicle[]>('/vehicles'), api<MapStation[]>('/charging/infrastructure'),
+    const [run, vehicles, stations, deliveries] = await Promise.all([
+      latestRun(), api<MapVehicle[]>('/vehicles'), api<MapStation[]>('/charging/infrastructure'), api<Delivery[]>('/deliveries')
     ])
-    return { run, vehicles, stations }
+    return { run, vehicles, stations, deliveries }
   }, [])
   const { data, loading, error, reload } = useLoad(loader)
   if (loading) return <LoadingState label="Loading latest proposed routes" />
   if (error) return <ErrorState title="Route data unavailable" description={error} onRetry={() => void reload()} />
   if (!data?.run?.result) return <PageWithEmpty title="Routes" description="Vehicle-wise route sequences from a saved planning run." emptyTitle="No proposed routes" emptyDescription="Run a plan first; routes appear here after a result is persisted." />
-  return <div className="page-stack"><PageHeader eyebrow={`LATEST PLAN · ${data.run.result.scenario}`} title="Routes" description="Select an EV to inspect its ordered delivery sorties, modeled energy, and SOC reserve." actions={<StatusBadge value={data.run.status} />} /><RouteMap routes={data.run.result.routes} vehicles={data.vehicles} stations={data.stations} chargingSessions={data.run.result.charging_sessions} /><p className="data-caveat">Route legs are deterministic fixture estimates. Each delivery sortie returns to the depot; geometry is not road-matched.</p></div>
+  const result = data.run.result
+  const totalDistance = result.routes.reduce((sum, r) => sum + r.distance_km, 0)
+  const totalEnergy = result.routes.reduce((sum, r) => sum + r.modeled_battery_energy_kwh, 0)
+  return <div className="page-stack">
+    <PageHeader eyebrow={`LATEST PLAN · ${result.scenario}`} title="Route optimization" description="Review the optimized vehicle tours, delivery sequence, energy and battery reserve." actions={<Link className="button primary" to="/planning">Configure plan <Icon name="arrow" size={16} /></Link>} />
+    <section className="metric-grid">
+      <MetricCard label="Vehicles planned" value={result.routes.length} detail="Vehicle tours" />
+      <MetricCard label="Deliveries assigned" value={result.assignments.length} detail={`Of ${data.deliveries.length} deliveries`} />
+      <MetricCard label="Total distance" value={`${totalDistance.toFixed(1)} km`} detail="All planned tours" />
+      <MetricCard label="Battery energy" value={`${totalEnergy.toFixed(1)} kWh`} detail="Payload-adjusted estimate" />
+    </section>
+    <RouteMap routes={result.routes} vehicles={data.vehicles} stations={data.stations} chargingSessions={result.charging_sessions} />
+    <Panel>
+      <PanelHeading title="Vehicle itineraries" description="Expand a vehicle to review its ordered stops and arrival times." action={<StatusBadge value={data.run.status} />} />
+      <div className="itinerary-list">{result.routes.map(route => {
+        const deliveries = route.stops.filter(s => s.stop_type === 'DELIVERY')
+        const payload = deliveries.reduce((sum, s) => sum + (data.deliveries.find(d => d.id === s.delivery_id)?.load_kg ?? 0), 0)
+        return <details className="itinerary" key={route.route_id}>
+          <summary><strong>{route.fleet_code}</strong><span>{deliveries.length} stops</span><span>{route.distance_km.toFixed(1)} km</span><span>{route.modeled_battery_energy_kwh.toFixed(1)} kWh</span><span>Final SOC {route.final_soc_pct.toFixed(1)}%</span></summary>
+          <p className="data-caveat">Loaded payload {payload.toLocaleString()} kg · Start SOC {route.initial_soc_pct.toFixed(1)}% · Reserve {route.reserve_soc_pct}% · Travel {route.travel_minutes.toFixed(1)} min</p>
+          <div className="table-wrap"><table><thead><tr><th>Sequence</th><th>Stop</th><th>Arrival</th><th>Departure</th><th>SOC</th></tr></thead><tbody>
+            {route.stops.map(stop => <tr key={stop.sequence}><td>{stop.sequence + 1}</td><td>{data.deliveries.find(d => d.id === stop.delivery_id)?.reference ?? stop.stop_type.replaceAll('_', ' ')}</td><td>{dateTime(stop.arrival)}</td><td>{dateTime(stop.departure)}</td><td>{stop.soc_after_pct.toFixed(1)}%</td></tr>)}
+          </tbody></table></div>
+        </details>
+      })}</div>
+    </Panel>
+    <p className="data-caveat">Travel and energy depend on the configured matrix and model. Review the planner objective and proof status under Planning.</p>
+  </div>
 }
 
 function PlanningPage() {
+  const navigate = useNavigate()
   const loader = useCallback(latestPlanLoader, [])
   const { data: latest, loading, error, reload } = useLoad(loader)
   const [run, setRun] = useState<PlanningRun | null>(null)
   const [scenario, setScenario] = useState('BASELINE')
   const [date, setDate] = useState('2026-01-15')
+  const [supportedDate, setSupportedDate] = useState('2026-01-15')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   useEffect(() => { if (latest) { setRun(latest); if (latest.result) setScenario(latest.result.scenario) } }, [latest])
+  useEffect(() => {
+    let active = true
+    void api<FleetSummary>('/fleet/summary').then(summary => {
+      if (active && summary.planning_date) { setSupportedDate(summary.planning_date); setDate(summary.planning_date) }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (date !== '2026-01-15') { setSubmitError('The current synthetic fixture supports 15 January 2026 only.'); return }
+    if (date !== supportedDate) { setSubmitError(`The current dataset supports ${supportedDate} only.`); return }
     setSubmitting(true); setSubmitError(''); setRun(null)
     try {
       const created = await api<{ id: string; status: string; profile: string }>('/planning-runs', { method: 'POST', body: JSON.stringify({ planning_date: date, profile: 'DEMO_OPERATIONAL', scenario }) })
       const computed = await api<PlanningRun>(`/planning-runs/${created.id}`)
       setRun(computed)
+      if (computed.result) navigate('/routes')
     } catch (cause) { setSubmitError(cause instanceof Error ? cause.message : 'Planning run failed') }
     finally { setSubmitting(false) }
   }
 
   return <div className="page-stack">
-    <PageHeader eyebrow="ONE-DAY HORIZON · SYNTHETIC SCENARIO" title="Planning" description="Validate the fixture scope, choose a scenario, and generate a proposed schedule." />
+    <PageHeader eyebrow="ONE-DAY HORIZON" title="Planning" description="Choose a scenario and generate a proposed schedule from the current dataset." />
     {error && !latest && <ErrorState title="Latest plan unavailable" description={error} onRetry={() => void reload()} />}
     <Panel>
-      <PanelHeading title="Configure planning run" description="Runs synchronously against the deterministic 20-vehicle, 50-delivery fixture." />
+      <PanelHeading title="Configure planning run" description="Calculate vehicle tours against the current fleet and delivery constraints." />
       <form className="planning-form" onSubmit={submit}>
-        <label>Planning date<input type="date" value={date} min="2026-01-15" max="2026-01-15" onChange={event => setDate(event.target.value)} aria-describedby="date-support" /></label>
+        <label>Planning date<input type="date" value={date} min={supportedDate} max={supportedDate} onChange={event => setDate(event.target.value)} aria-describedby="date-support" /></label>
         <label>Optimization profile<select value="DEMO_OPERATIONAL" disabled><option value="DEMO_OPERATIONAL">Demo operational</option></select><small>G and W remain disabled without approved evidence.</small></label>
         <label>Scenario<select value={scenario} onChange={event => setScenario(event.target.value)}><option value="BASELINE">Baseline · no charging required</option><option value="CHARGING_REQUIRED">Charging required · EV-001 pre-shift</option></select></label>
-        <button className="button primary" type="submit" disabled={submitting || loading || date !== '2026-01-15'}>{submitting ? <><span className="button-spinner" />Optimizing…</> : 'Generate proposed plan'}</button>
+        <button className="button primary" type="submit" disabled={submitting || loading || date !== supportedDate}>{submitting ? <><span className="button-spinner" />Optimizing…</> : 'Generate proposed plan'}</button>
       </form>
-      <p id="date-support" className="form-help">Supported fixture date: 15 January 2026. A generated plan is a proposal and requires operational review.</p>
+      <p id="date-support" className="form-help">Dataset date: {supportedDate}. A generated plan requires operational review.</p>
       {submitError && <ErrorState title="Planning run failed" description={submitError} />}
     </Panel>
     {submitting && <Panel><LoadingState label="Validating inputs, simulating route energy, and solving the schedule" /></Panel>}
@@ -997,6 +1046,7 @@ function PlanSummary({ result, runId }: { result: PlanResult; runId: string }) {
     <Panel className="plan-status-panel">
       <div className="plan-status-main"><div><span className="eyebrow">SAVED PROPOSAL · {runId.slice(0, 8)}</span><h2>{result.scenario.replaceAll('_', ' ')} plan</h2><p>Generated for {new Date(`${result.planning_date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · not approved for operations</p></div><StatusBadge value={result.status} /></div>
       <div className="status-sequence"><StatusBadge value="Input loaded" /><span aria-hidden="true">→</span><StatusBadge value={String(result.optimizer.status ?? 'Unknown')} label={`Planner ${String(result.optimizer.status ?? 'unknown')}`} /><span aria-hidden="true">→</span><StatusBadge value={result.validation.status} label={`${result.validation.independent ? 'Independent validation' : 'Local checks'} ${result.validation.status.toLowerCase()}`} /><span aria-hidden="true">→</span><StatusBadge value="Not approved" /></div>
+      <div className="plan-result-action"><Link className="button primary" to="/routes">View optimized routes <Icon name="arrow" size={16} /></Link></div>
     </Panel>
     <section className="metric-grid results-metrics"><MetricCard label="Delivery coverage" value={`${result.summary.deliveries_assigned}`} detail="Assignments in proposed plan" /><MetricCard label="Vehicles used" value={result.summary.vehicles_used} detail={`${result.summary.active_vehicles} active in planning scope`} /><MetricCard label="Modeled battery energy" value={`${result.summary.total_route_energy_kwh} kWh`} detail="Route energy; not grid energy" /><MetricCard label="Charging sessions" value={result.summary.charging_sessions} detail={`${result.summary.charging_battery_stored_energy_kwh ?? 0} kWh stored in batteries`} /></section>
     <Panel><PanelHeading title="Objective policy" description="Actual DEMO_OPERATIONAL formulation and exclusions." />
